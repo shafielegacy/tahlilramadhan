@@ -15,6 +15,35 @@
   let session = '';
   let seasonId = '1448H';
   let seasonVersion = 0;
+  let packages = [];
+  const info = window.tahlilInfo || {};
+
+  // Same rule as the backend: one name per non-empty trimmed line.
+  const nameCount = () => String(field('names').value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean).length;
+  const selectedPackage = () => packages.find(p => p.id === field('packageId').value);
+  const packageText = item => {
+    const desc = info.seasons?.[seasonId]?.packages?.[item.id];
+    const limit = Number(item.limit) > 0 ? 'Maksimum ' + Number(item.limit) + ' nama arwah' : 'Tiada had nama arwah';
+    return [desc, limit].filter(Boolean).join(' · ');
+  };
+  function updateHints() {
+    const item = selectedPackage();
+    field('package-info').textContent = item ? packageText(item) : '';
+    const count = nameCount(), limit = Number(item?.limit) || 0;
+    const hint = field('names-hint');
+    hint.textContent = (limit ? count + ' / ' + limit + ' nama. ' : count + ' nama. ') + (info.familyNote || '');
+    hint.classList.toggle('is-error', Boolean(limit && count > limit));
+  }
+  function showPayment() {
+    const pay = info.payment;
+    if (!pay || !field('payment-info') || !field('payment-bank')) return;
+    field('payment-bank').textContent = pay.bank || '';
+    field('payment-name').textContent = pay.accountName || '';
+    field('payment-number').textContent = pay.accountNumber || '';
+    const qr = field('payment-qr');
+    if (qr && /^https:\/\//.test(pay.qr || '')) { qr.src = pay.qr; qr.hidden = false; }
+    field('payment-info').hidden = false;
+  }
 
   async function request(data) {
     const response = await fetch(endpoint, {
@@ -88,7 +117,12 @@
           : 'Pendaftaran belum dibuka.';
         return;
       }
+      packages = result.packages;
       for (const item of result.packages) field('packageId').add(new Option(item.name, item.id));
+      field('packageId').addEventListener('change', updateHints);
+      field('names').addEventListener('input', updateHints);
+      updateHints();
+      showPayment();
       if (assisted) {
         field('email').readOnly = false;
         field('registration-email-label').textContent = 'E-mel peserta untuk resit';
@@ -160,6 +194,13 @@
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    const chosen = selectedPackage(), limit = Number(chosen?.limit) || 0;
+    if (limit && nameCount() > limit) {
+      status.textContent = chosen.name + ' hanya membenarkan maksimum ' + limit + ' nama arwah. Kurangkan nama atau pilih pakej lain.';
+      updateHints();
+      field('names').focus();
+      return;
+    }
     const proof = field('proof').files[0];
     if (!proof || !(await recognisedProof(proof))) {
       status.textContent = 'Bukti bayaran mesti fail JPG, PNG atau PDF sah dan tidak melebihi 3 MB.';
@@ -202,7 +243,7 @@
         form.hidden = true;
         status.textContent = 'Pendaftaran telah ditutup.';
       } else if (result.status === 'invalid') {
-        status.textContent = 'Semak maklumat peserta, nama arwah dan format bukti bayaran.';
+        status.textContent = 'Semak maklumat peserta, nama arwah (had nama mengikut pakej) dan format bukti bayaran.';
       } else {
         throw new Error(/^DAFTAR-(PERSEDIAAN|SIBUK|CARIAN|SLIP|REKOD)$/.test(result.code) ? result.code : 'SERVIS');
       }

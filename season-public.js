@@ -27,6 +27,11 @@
         packages.replaceChildren(...result.packages.map(item => {
           const li = document.createElement('li');
           li.textContent = item.name + ' · ' + new Intl.NumberFormat('ms-MY',{style:'currency',currency:'MYR'}).format(item.price);
+          const desc = window.tahlilInfo?.seasons?.[season.id]?.packages?.[item.id];
+          const limit = Number(item.limit) > 0 ? 'Maksimum ' + Number(item.limit) + ' nama arwah' : 'Tiada had nama arwah';
+          const note = document.createElement('small');
+          note.textContent = [desc, limit].filter(Boolean).join(' · ');
+          li.append(note);
           return li;
         }));
       }

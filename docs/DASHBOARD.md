@@ -66,13 +66,22 @@ Frontend dan canonical backend V10 sudah dipush dan backend dideploy. **Belum se
 - **Static sanity readback:** kehadiran ID DOM penting, import CSS, JS syntax dan UI auth-state class PASS. Bukan bukti ujian interaksi/live login atau security sign-off.
 - **Safety:** Apps Script V9, Script Properties, OAuth, Sheets, Drive, AutoCrat, data sebenar **tidak diubah**. Backend security sign-off kekal pending seperti laporan security audit.
 
+## Kemas kini pakej & bayaran — 1 Januari 2027
+
+- Frontend sahaja; backend V10, OAuth, Script Properties dan AutoCrat **tidak diubah**.
+- `pakej-info.js` (baharu): penerangan pakej mengikut musim, nota keluarga terdekat dan maklumat bayaran Maybank/QR. Kemas kini fail ini setiap musim.
+- `daftar.html`/`daftar.js`: penerangan dan had nama di bawah pilihan pakej, kiraan nama arwah langsung, semakan had sebelum muat naik slip, blok maklumat bayaran sebelum ruangan bukti bayaran.
+- `index.html`/`season-public.js`: senarai pakej memaparkan penerangan dan had nama; langkah mendaftar menyebut akaun bayaran.
+- Had nama masih dikuatkuasakan oleh backend melalui tab `PAKEJ` kolum `HAD_NAMA_TAHLIL`.
+- Rekod ujian THL-1448H-0001/0002 dipadam dari tab `DAFTAR` pada 1 Jan 2027 supaya resit sebenar bermula 0001.
+
 ## To-do
 
 - [ ] **Minta Pembetulan Slip** — simpan sebab pembetulan, benarkan peserta menggantikan slip pada rujukan yang sama, kemudian kembalikan rekod ke Semakan Bayaran.
 - [ ] **Semak Status Permohonan untuk peserta** — paparkan rekod milik akaun yang log masuk, sebab pembetulan jika ada, dan akses resit sendiri apabila tersedia.
 - [ ] **Sahkan pendaftaran dibantu** pada penggunaan sebenar — semak slip, e-mel dan saluran `URUSETIA` masuk ke rekod yang betul.
 - [ ] **Sahkan rujukan pendek** pada permohonan baharu dan semakan bayaran pertamanya.
-- [ ] **Muktamadkan pakej** dengan Ustaz jika harga, penerangan atau had nama perlu diubah.
+- [x] **Muktamadkan pakej** — 1 Jan 2027: RM50 tahlil sahaja (maks 5 nama, `HAD_NAMA_TAHLIL`=5), RM70 tahlil sahaja (tiada had), RM100 khatam + tahlil (tiada had); nama arwah keluarga terdekat sahaja. Penerangan paparan dalam `pakej-info.js`.
 - [ ] **Semak status indeks** laman utama dalam Google Search Console.
 - [ ] **Reka semula poster pakej** apabila arah visual baharu dipilih.
 - [x] **Asas sesi tahunan** — pemilihan sesi aktif, jadual dan paparan arkib dibina dalam V10; semakan desktop terakhir dan ujian operasi musim seterusnya masih berbaki.

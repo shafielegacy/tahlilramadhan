@@ -16,10 +16,10 @@ function dom(){
   querySelector:()=>get('shell'),querySelectorAll:()=>[],createElement:()=>new Element(),head:new Element()};
  return {get,nodes,document,Element};
 }
-function registration({open=true,result={status:'ok',reference:'THL-111111111111'}}={}){
+function registration({open=true,result={status:'ok',reference:'THL-111111111111'},limit,names='Nama QA'}={}){
  const d=dom(),calls=[];
  d.get('daftar').hidden=true;d.get('google-login').hidden=true;
- Object.entries({packageId:'RM50',name:'Peserta QA',phone:'0191234567',names:'Nama QA',email:'member@example.test'}).forEach(([k,v])=>d.get(k).value=v);
+ Object.entries({packageId:'RM50',name:'Peserta QA',phone:'0191234567',names,email:'member@example.test'}).forEach(([k,v])=>d.get(k).value=v);
  const bytes=[37,80,68,70,45,49,46,52];
  d.get('proof').files=[{name:'slip.pdf',type:'application/pdf',size:8,slice:(a,b)=>({arrayBuffer:async()=>Uint8Array.from(bytes.slice(a,b)).buffer})}];
  const context=vm.createContext({
@@ -28,7 +28,7 @@ function registration({open=true,result={status:'ok',reference:'THL-111111111111
   sessionStorage:{getItem:()=> 'staff-session'},AbortSignal:{timeout:()=>({})},Uint8Array,
   Option:function(name,id){this.textContent=name;this.value=id;},
   FileReader:class{readAsDataURL(){this.result='data:application/pdf;base64,JVBERi0xLjQ=';this.onload();}},
-  fetch:async(_url,options)=>{const p=JSON.parse(options.body);calls.push(p);return {ok:true,json:async()=>p.action==='urusetiaSession'?{status:'ok'}:p.action==='tahlilPackages'?{status:'ok',open,state:open?'open':'closed',season:{id:'1449H',name:'Ramadan 1449H',version:3,opensAt:'2027-11-21T11:00',closesAt:'2027-11-21T13:00'},packages:[{id:'RM50',name:'PAKEJ RM50'}]}:result};}
+  fetch:async(_url,options)=>{const p=JSON.parse(options.body);calls.push(p);return {ok:true,json:async()=>p.action==='urusetiaSession'?{status:'ok'}:p.action==='tahlilPackages'?{status:'ok',open,state:open?'open':'closed',season:{id:'1449H',name:'Ramadan 1449H',version:3,opensAt:'2027-11-21T11:00',closesAt:'2027-11-21T13:00'},packages:[{id:'RM50',name:'PAKEJ RM50',limit}]}:result};}
  });
  vm.runInContext(read('daftar.js'),context);
  return {...d,calls};
@@ -38,6 +38,16 @@ test('assisted registration sends server-issued season ID and revision',async()=
  const p=f.calls.find(p=>p.action==='tahlilAssistedRegister');
  assert.equal(p.seasonId,'1449H');assert.equal(p.seasonVersion,3);
  assert.equal(f.get('registration-title').textContent.includes('1449H'),true);
+});
+test('package name limit blocks submission before upload with a clear message',async()=>{
+ const f=registration({limit:5,names:'A\nB\n\nC\nD\nE\nF'});await settle();await f.get('daftar').events.submit({preventDefault(){}});
+ assert.equal(f.calls.some(p=>p.action==='tahlilAssistedRegister'),false);
+ assert.equal(f.get('status').textContent.includes('maksimum 5 nama'),true);
+ assert.equal(f.get('names-hint').textContent.startsWith('6 / 5'),true);
+});
+test('names within package limit are submitted',async()=>{
+ const f=registration({limit:5,names:'A\nB\n \nC\nD\nE'});await settle();await f.get('daftar').events.submit({preventDefault(){}});
+ assert.equal(f.calls.some(p=>p.action==='tahlilAssistedRegister'),true);
 });
 test('closed catalogue keeps registration hidden and identifies closure',async()=>{
  const f=registration({open:false});await settle();
