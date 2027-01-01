@@ -123,7 +123,7 @@
     // This is navigation, not Google OAuth: use an ordinary secondary button.
     login.classList.remove('google-signin-3d');
     login.classList.add('button', 'secondary');
-    login.textContent = 'Ke Dashboard Urusetia';
+    login.textContent = 'Ke Dashboard Ustaz Shafie';
     login.hidden = false;
     login.onclick = () => { location.href = './urusetia.html'; };
   }
@@ -135,10 +135,10 @@
         field('registration-title').textContent = 'Daftar Bagi Pihak Peserta';
         const back = field('registration-back');
         back.href = './urusetia.html';
-        back.textContent = '← Dashboard Urusetia';
+        back.textContent = '← Dashboard Ustaz Shafie';
         session = sessionStorage.getItem('tahlil-urusetia-session') || '';
         if (!session || (await request({ action: 'urusetiaSession', session })).status !== 'ok') {
-          status.textContent = 'Log masuk sebagai urusetia untuk sambung.';
+          status.textContent = 'Log masuk sebagai Ustaz Shafie untuk sambung.';
           showAssistedSignIn();
           return;
         }
@@ -154,12 +154,12 @@
         const windowLabel = field('registration-window');
         if (windowLabel) windowLabel.textContent = season.opensAt && season.closesAt
           ? 'Buka: ' + season.opensAt.replace('T',' ') + ' · Tutup: ' + season.closesAt.replace('T',' ') + ' (waktu Malaysia).'
-          : 'Tarikh pendaftaran ditentukan oleh urusetia.';
+          : 'Tarikh pendaftaran ditentukan oleh Ustaz Shafie.';
       }
       if (result.open !== true || !result.packages.length) {
         login.hidden = true; form.hidden = true;
         status.textContent = result.state === 'closed' ? 'Pendaftaran telah ditutup.'
-          : result.state === 'paused' ? 'Pendaftaran ditutup sementara oleh urusetia.'
+          : result.state === 'paused' ? 'Pendaftaran ditutup sementara oleh Ustaz Shafie.'
           : 'Pendaftaran belum dibuka.';
         return;
       }
@@ -298,7 +298,7 @@
       if (result.status === 'ok') {
         outcome = 'Permohonan diterima';
         form.hidden = true;
-        status.textContent = (cash ? 'Pendaftaran diterima. Sila jelaskan bayaran tunai kepada urusetia; pendaftaran disahkan selepas bayaran diterima. No. rujukan '
+        status.textContent = (cash ? 'Pendaftaran diterima. Sila jelaskan bayaran tunai kepada Ustaz Shafie; pendaftaran disahkan selepas bayaran diterima. No. rujukan '
           : 'Pendaftaran diterima dan sedang menunggu semakan. No. rujukan ') + result.reference;
       } else if (result.status === 'login_required' || result.status === 'denied') {
         form.hidden = true;
@@ -314,7 +314,7 @@
         form.hidden = true;
         status.textContent = 'Pendaftaran telah ditutup.';
       } else if (result.status === 'too_many_pending') {
-        status.textContent = 'Akaun ini sudah mempunyai 10 pendaftaran yang belum disemak. Tunggu urusetia menyemak dahulu atau hubungi urusetia.';
+        status.textContent = 'Akaun ini sudah mempunyai 10 pendaftaran yang belum disemak. Tunggu Ustaz Shafie menyemak dahulu atau hubungi Ustaz Shafie.';
       } else if (result.status === 'invalid') {
         status.textContent = 'Semak maklumat peserta, nama arwah (had nama mengikut pakej) dan format bukti bayaran.';
       } else {

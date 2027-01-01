@@ -163,11 +163,11 @@
 
   async function showDashboard(email) {
     document.querySelector('.auth-shell')?.classList.add('is-authenticated');
-    document.getElementById('tajuk').textContent = 'Dashboard Urusetia';
+    document.getElementById('tajuk').textContent = 'Dashboard Ustaz Shafie';
     document.getElementById('intro').textContent = 'Log masuk sebagai ' + email;
     document.getElementById('login-actions').style.display = 'none';
     document.getElementById('dashboard').hidden = false;
-    status.textContent = 'Akses urusetia disahkan.';
+    status.textContent = 'Akses Ustaz Shafie disahkan.';
     if (!await loadSeasonSettings()) return;
     loadPaymentQueue();
     loadReceiptHistory();
@@ -449,7 +449,7 @@
       table.append(thead, tbody);
       parts.push(table);
     }
-    parts.push(el('p', 'pl-footer', 'Dokumen dalaman urusetia Syafie Legacy. Nama arwah dalam kalangan keluarga terdekat peserta.'));
+    parts.push(el('p', 'pl-footer', 'Dokumen dalaman Syafie Legacy (Ustaz Shafie). Nama arwah dalam kalangan keluarga terdekat peserta.'));
     area.replaceChildren(...parts);
     return true;
   }
@@ -518,11 +518,11 @@
   async function completeLogin(response) {
     try {
       if (!response.code) throw new Error('Missing authorization code');
-      status.textContent = 'Mengesahkan akses urusetia…';
-      window.tahlilLoader?.show('Mengesahkan akses urusetia…');
+      status.textContent = 'Mengesahkan akses Ustaz Shafie…';
+      window.tahlilLoader?.show('Mengesahkan akses Ustaz Shafie…');
       const result = await request('urusetiaGooglePopup', { code: response.code });
       if (result.status === 'denied') {
-        status.textContent = 'Akaun Google ini tiada akses urusetia.';
+        status.textContent = 'Akaun Google ini tiada akses Ustaz Shafie.';
         return;
       }
       if (result.status !== 'ok' || typeof result.email !== 'string' || !result.session) {
@@ -531,7 +531,7 @@
       sessionStorage.setItem(storageKey, result.session);
       showDashboard(result.email);
     } catch {
-      status.textContent = 'Akses urusetia tidak dapat disahkan. Sila cuba lagi.';
+      status.textContent = 'Akses Ustaz Shafie tidak dapat disahkan. Sila cuba lagi.';
     } finally {
       window.tahlilLoader?.hide();
       login.disabled = false;
