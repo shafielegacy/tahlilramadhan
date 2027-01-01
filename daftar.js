@@ -313,6 +313,8 @@
       } else if (result.status === 'closed') {
         form.hidden = true;
         status.textContent = 'Pendaftaran telah ditutup.';
+      } else if (result.status === 'too_many_pending') {
+        status.textContent = 'Akaun ini sudah mempunyai 10 pendaftaran yang belum disemak. Tunggu urusetia menyemak dahulu atau hubungi urusetia.';
       } else if (result.status === 'invalid') {
         status.textContent = 'Semak maklumat peserta, nama arwah (had nama mengikut pakej) dan format bukti bayaran.';
       } else {

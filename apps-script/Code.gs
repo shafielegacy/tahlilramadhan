@@ -11,7 +11,7 @@ function doPost(e) {
       if (body.length > 4096) return tahlilAuthResponse_('invalid');
       return tahlilSeasons_(request);
     }
-    if (request.action === "tahlilPaymentQueue" || request.action === "tahlilApprovePayment" || request.action === "tahlilReceiptHistory") {
+    if (request.action === "tahlilPaymentQueue" || request.action === "tahlilApprovePayment" || request.action === "tahlilReceiptHistory" || request.action === "tahlilNameList") {
       if (body.length > 4096) return tahlilAuthResponse_("error");
       return tahlilPayment_(request);
     }
@@ -317,6 +317,9 @@ function tahlilRegistration_(request) {
     const policy=tahlilReadSeasons_(ss), season=policy.active;
     if(!season||requestedId!==season.id||(!season.legacy&&request.seasonVersion!==season.version))return tahlilAuthResponse_('season_changed');
     if(!tahlilWindow_(season,Date.now()).open)return tahlilAuthResponse_('closed');
+    // V13 hardening: an account may hold at most 10 unreviewed registrations per season (anti-spam, esp. TUNAI).
+    if(!assisted&&rows.slice(1).filter(r=>r[2]===season.id&&r[23]===actor&&r[11]==='MENUNGGU SEMAKAN').length>=10)
+      return tahlilAuthResponse_('too_many_pending');
     const selected=tahlilPackages_(ss,season.id).find(p=>p.id===request.packageId);
     if(!selected||(selected.limit&&names.length>selected.limit))return tahlilAuthResponse_('invalid');
     // Keep the existing AutoCrat A:V untouched; only append two named metadata columns.
@@ -357,6 +360,7 @@ function tahlilPayment_(request){
   if(!season)return tahlilAuthResponse_('invalid');
   const sheet=ss.getSheetByName('DAFTAR');if(!sheet)throw Error('Missing registration sheet');
   if(request.action==='tahlilReceiptHistory')return tahlilReceiptHistory_(sheet,request,id);
+  if(request.action==='tahlilNameList')return tahlilNameList_(ss,sheet,request,season);
   if(request.action==='tahlilPaymentQueue'){
     const limits=Object.fromEntries(tahlilPackages_(ss,id).map(p=>[p.id,p.limit]));
     const items=sheet.getDataRange().getDisplayValues().slice(1).filter(r=>r[2]===id&&r[11]==='MENUNGGU SEMAKAN')
@@ -385,6 +389,26 @@ function tahlilPayment_(request){
     sheet.getRange(index+1,12,1,7).setValues([['BAYARAN DISAHKAN',row[12],receipt,date,cents/100,'','SEDIA']]);
     SpreadsheetApp.flush();return tahlilRegistrationJson_({status:'ok',receipt});
   }finally{lock.releaseLock();}
+}
+// V13: senarai nama arwah mengikut pakej untuk dicetak (A4) oleh urusetia. Tiada e-mel/telefon dipulangkan.
+function tahlilNameList_(ss,sheet,request,season){
+  const actor=tahlilRequireSession_(request.session,'urusetia');
+  if(!actor)return tahlilAuthResponse_('denied');
+  if(!tahlilQuota_('namelist:'+actor,20))return tahlilAuthResponse_('rate_limited');
+  const packages=tahlilPackages_(ss,season.id).map(p=>({id:p.id,name:p.name}));
+  const packageId=request.packageId===undefined?'':request.packageId;
+  if(typeof packageId!=='string'||(packageId&&!packages.some(p=>p.id===packageId))||
+    (request.includePending!==undefined&&typeof request.includePending!=='boolean'))return tahlilAuthResponse_('invalid');
+  const statuses=request.includePending===true?['BAYARAN DISAHKAN','MENUNGGU SEMAKAN']:['BAYARAN DISAHKAN'];
+  const order=Object.fromEntries(packages.map((p,i)=>[p.id,i]));
+  const rows=sheet.getDataRange().getDisplayValues().slice(1)
+    .filter(r=>r[2]===season.id&&r[1]&&statuses.includes(r[11])&&(!packageId||r[3]===packageId));
+  const list=rows.map((r,i)=>({i,packageId:r[3],package:r[4],name:String(r[6]).slice(0,160),receipt:r[13],status:r[11],
+      names:String(r[9]||'').split(/\r?\n/).map(v=>v.trim()).filter(Boolean).slice(0,200).map(v=>v.slice(0,160))}))
+    .sort((a,b)=>((order[a.packageId]??999)-(order[b.packageId]??999))||a.i-b.i).slice(0,2000)
+    .map(({i,...item})=>item);
+  return tahlilRegistrationJson_({status:'ok',season:{id:season.id,name:season.name},packages,items:list,
+    generatedAt:Utilities.formatDate(new Date(),'Asia/Kuala_Lumpur','dd/MM/yyyy HH:mm')});
 }
 function tahlilReceiptHistory_(sheet,request,id){
   const query=typeof request.query==='string'?request.query.trim().slice(0,160).toLowerCase():'';

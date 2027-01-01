@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="./portal.css">
 <link rel="stylesheet" href="./auth-motion.css?v=google-3d1">
 <script src="./urusetia-config.js" defer></script>
-<script src="./loader.js?v=pakej3" defer></script><script src="./urusetia.js?v=pakej3" defer></script>
+<script src="./loader.js?v=pakej4" defer></script><script src="./urusetia.js?v=pakej4" defer></script>
 <style>.submission-dialog{box-sizing:border-box;width:min(28rem,calc(100% - 2rem));max-height:calc(100% - 2rem);padding:1.75rem;border:1px solid #ae9257;border-radius:1.25rem;background:#204238;color:#fff1cc;box-shadow:0 1rem 3rem #0008;text-align:center}
 .submission-dialog::backdrop{background:#081914c9}
 .submission-dialog h2{font-size:clamp(1.5rem,5vw,2rem);margin:.65rem 0}
@@ -39,6 +39,28 @@
 @media(max-width:600px){.season-dates{grid-template-columns:1fr}}
 .names-summary{margin:.5rem 0 .25rem;font-weight:700}.names-summary.is-warning,.names-review .is-warning{color:#ffb4a8}.names-review{margin:.25rem 0 .5rem 1.4rem;padding:0;text-align:left;line-height:1.45}.names-review .is-warning{font-weight:700}.names-note{font-size:.85rem;opacity:.8;margin:.2rem 0 .8rem}
 .cash-note{display:inline-block;margin:.3rem 0 .6rem;padding:.45rem .7rem;border:1px solid #e2b65a;border-radius:.55rem;background:#e2b65a22;color:#ffe3a3;font-weight:700}
+.name-list-form{display:grid;gap:.6rem;max-width:26rem;margin:1rem 0}
+#print-area{display:none}
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  body{background:#fff!important;color:#111!important}
+  body>*:not(#print-area){display:none!important}
+  #print-area{display:block!important;font:10.5pt/1.4 Georgia,"Times New Roman",serif;color:#111}
+  #print-area *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pl-header{background:linear-gradient(135deg,#0f3a2e,#1d5a45);color:#fff1cc;border-bottom:3px solid #d9b25f;border-radius:6px;padding:12px 16px;margin-bottom:10px}
+  .pl-eyebrow{font:700 8pt/1 Arial,sans-serif;letter-spacing:.18em;color:#e8c779;text-transform:uppercase}
+  .pl-title{font-size:18pt;margin:4px 0 2px;color:#fff1cc}
+  .pl-meta{font:9pt/1.4 Arial,sans-serif;color:#f3e3b8;margin:0}
+  .pl-package{font-size:13pt;color:#0f3a2e;border-bottom:2px solid #d9b25f;padding-bottom:3px;margin:14px 0 6px;break-after:avoid}
+  .pl-table{width:100%;border-collapse:collapse;font-size:10pt}
+  .pl-table th{background:#0f3a2e;color:#fff1cc;text-align:left;padding:5px 6px;font:700 8.5pt Arial,sans-serif}
+  .pl-table td{border-bottom:1px solid #d8cfb8;padding:5px 6px;vertical-align:top}
+  .pl-table tr{break-inside:avoid}
+  .pl-table tr:nth-child(even) td{background:#faf5e8}
+  .pl-table ol{margin:0;padding-left:1.2em}
+  .pl-pending{font:italic 8pt Arial,sans-serif;color:#9a5b00}
+  .pl-footer{margin-top:10px;font:8pt Arial,sans-serif;color:#555;border-top:1px solid #d8cfb8;padding-top:5px}
+}
 </style><style>
 .receipt-history{margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid #d6c38b66}
 .history-search,.history-nav{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}
@@ -55,7 +77,7 @@
 .dashboard-nav a:focus-visible{outline:2px solid #ffda96;outline-offset:2px}
 #dashboard section[hidden]{display:none!important}
 #sejarah-pendaftaran{margin-top:0;padding-top:0;border-top:0}
-</style><link rel="stylesheet" href="./loader.css?v=pakej3"></head>
+</style><link rel="stylesheet" href="./loader.css?v=pakej4"></head>
 <body>
 <div class="wrap">
   <header>
@@ -84,6 +106,7 @@
         <nav class="dashboard-nav" aria-label="Menu Urusetia">
           <a href="#semakan-bayaran" aria-controls="semakan-bayaran" aria-current="location">Semakan Bayaran</a>
           <a href="#sejarah-pendaftaran" aria-controls="sejarah-pendaftaran">Sejarah Pendaftaran</a>
+          <a href="#senarai-nama" aria-controls="senarai-nama">Senarai Nama</a>
           <a href="#tetapan-sesi" aria-controls="tetapan-sesi">Tetapan Sesi</a>
           <a href="./daftar.html?bantuan=1">Daftar Bagi Pihak Ketiga <span aria-hidden="true">→</span></a>
         </nav>
@@ -104,6 +127,16 @@
             <button class="button secondary" id="history-prev" type="button" hidden>Sebelum</button>
             <button class="button secondary" id="history-next" type="button" hidden>Seterusnya</button>
           </div>
+        </section>
+        <section id="senarai-nama" aria-labelledby="name-list-title" hidden>
+          <h2 id="name-list-title">Senarai Nama Arwah (PDF A4)</h2>
+          <p>Jana senarai nama arwah mengikut pakej untuk dicetak atau disimpan sebagai PDF. Secara lalai hanya pendaftaran yang <strong>bayarannya sudah disahkan</strong> dimasukkan.</p>
+          <form id="name-list-form" class="name-list-form">
+            <label>Pakej<select id="name-list-package"><option value="">Semua pakej</option></select></label>
+            <label class="season-check"><input id="name-list-pending" type="checkbox"> Masukkan juga yang belum disahkan</label>
+            <button class="button" type="submit">Jana PDF (A4)</button>
+          </form>
+          <p id="name-list-status" role="status" aria-live="polite"></p>
         </section>
         <section id="tetapan-sesi" aria-labelledby="season-settings-title" hidden>
           <h2 id="season-settings-title">Tetapan Sesi Program</h2>
@@ -133,6 +166,7 @@
       </div>
     </section>
   </main>
+  <div id="print-area" aria-hidden="true"></div>
   <footer>Syafie Legacy</footer>
 </div>
 <dialog id="season-confirm-dialog" class="submission-dialog" aria-labelledby="season-confirm-title" aria-describedby="season-confirm-message">
@@ -152,7 +186,7 @@
 (() => {
   const links = [...document.querySelectorAll('.dashboard-nav a[aria-controls]')];
   function showDashboardSection() {
-    const current = ['#sejarah-pendaftaran','#tetapan-sesi'].includes(location.hash) ? location.hash.slice(1) : 'semakan-bayaran';
+    const current = ['#sejarah-pendaftaran','#senarai-nama','#tetapan-sesi'].includes(location.hash) ? location.hash.slice(1) : 'semakan-bayaran';
     for (const link of links) {
       const id = link.getAttribute('aria-controls');
       const active = id === current;

@@ -92,6 +92,13 @@ Frontend dan canonical backend V10 sudah dipush dan backend dideploy. **Belum se
 - Backend V12: `paymentMethod` `ONLINE` (lalai, serasi dengan klien lama) atau `TUNAI`; TUNAI tidak menyimpan fail, kolum `BUKTI_BAYARAN` diisi `TUNAI`, status `MENUNGGU SEMAKAN`. Fail dilampirkan bersama TUNAI atau kaedah lain ditolak.
 - `tahlilPaymentQueue` menghantar `method`; Semakan Bayaran memaparkan label TUNAI dan membenarkan pengesahan tanpa pautan slip. Sahkan hanya selepas wang diterima.
 
+## Senarai Nama PDF A4 & hardening — V13, 1 Januari 2027
+
+- Tab **Senarai Nama** (urusetia): pilih pakej atau semua, pilihan masukkan yang belum disahkan, **Jana PDF (A4)** → tetingkap cetak pelayar (Save as PDF). Header tema hijau-emas, dikumpulkan mengikut pakej: Bil, nama peserta, nama arwah bernombor, no. resit.
+- Backend `tahlilNameList` (urusetia sahaja): sesi + allowlist, kuota 20/minit, validasi `packageId`/`includePending`, maks 2000 rekod; **tiada e-mel/telefon** dipulangkan.
+- Hardening: satu akaun peserta maksimum 10 pendaftaran `MENUNGGU SEMAKAN` bagi satu sesi (`too_many_pending`) — mengelak spam terutamanya pilihan TUNAI tanpa slip. Daftar dibantu urusetia tidak terikat had ini.
+- PDF dibina dengan DOM/`textContent` sahaja, tiada library pihak ketiga.
+
 ## To-do
 
 - [ ] **Minta Pembetulan Slip** — simpan sebab pembetulan, benarkan peserta menggantikan slip pada rujukan yang sama, kemudian kembalikan rekod ke Semakan Bayaran.

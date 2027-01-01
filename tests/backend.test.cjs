@@ -296,3 +296,23 @@ test('cash registration rejects an attached file and unknown methods',()=>{
   assert.equal(f.register({paymentMethod:'ONLINE',file:undefined,mime:undefined}).status,'invalid');
   assert.equal(f.effects.files,0);
 });
+test('name list returns approved names by package without contact details and denies non-staff',()=>{
+  const f=fixture();f.data.PAKEJ.push(['1448H','RM70','PAKEJ RM70',70,'','YA']);
+  const a=f.row('THL-111111111111');a[9]='Ali\nAbu';a[11]='BAYARAN DISAHKAN';a[13]='THL-1448H-0001';
+  const b=f.row('THL-222222222222');b[3]='RM70';b[4]='PAKEJ RM70';b[9]='Siti';b[11]='BAYARAN DISAHKAN';
+  const c=f.row('THL-333333333333');c[9]='Pending';
+  f.data.DAFTAR.push(b,a,c);
+  const r=f.call({action:'tahlilNameList',session:f.admin,seasonId:'1448H'});
+  assert.equal(r.status,'ok');assert.equal(r.items.length,2);assert.equal(r.items[0].packageId,'RM50');
+  assert.deepEqual([...r.items[0].names],['Ali','Abu']);assert.equal(JSON.stringify(r).includes('example.test'),false);
+  assert.equal(JSON.stringify(r).includes('0191234567'),false);
+  assert.equal(f.call({action:'tahlilNameList',session:f.admin,seasonId:'1448H',packageId:'RM70'}).items.length,1);
+  assert.equal(f.call({action:'tahlilNameList',session:f.admin,seasonId:'1448H',includePending:true}).items.length,3);
+  assert.equal(f.call({action:'tahlilNameList',session:f.admin,seasonId:'1448H',packageId:'X'}).status,'invalid');
+  assert.equal(f.call({action:'tahlilNameList',session:f.member,seasonId:'1448H'}).status,'denied');
+});
+test('participant cannot hold more than ten pending registrations',()=>{
+  const f=fixture();f.clock('2026-11-21T04:00:00Z');
+  for(let i=0;i<10;i++){const r=f.row('THL-'+String(i).padStart(12,'9'));r[23]='member@example.test';f.data.DAFTAR.push(r);}
+  assert.equal(f.register({paymentMethod:'TUNAI',mime:undefined,file:undefined}).status,'too_many_pending');
+});

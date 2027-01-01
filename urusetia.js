@@ -396,6 +396,98 @@
     }
   }
 
+  // V13: senarai nama arwah mengikut pakej → cetak / simpan PDF A4 (DOM + textContent sahaja, tiada library luar).
+  const nameListForm = document.getElementById('name-list-form');
+  const nameListStatus = document.getElementById('name-list-status');
+  const nameListPackage = document.getElementById('name-list-package');
+  let nameListPackagesFor = '';
+  async function fetchNameList(packageId, includePending) {
+    return request('tahlilNameList', {
+      session: sessionStorage.getItem(storageKey), seasonId: selectedSeasonId, packageId, includePending
+    });
+  }
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  function buildPrint(result, packageId, includePending) {
+    const area = document.getElementById('print-area');
+    if (!area) return false;
+    const chosen = result.packages.find(p => p.id === packageId);
+    const totalNames = result.items.reduce((n, item) => n + item.names.length, 0);
+    const header = el('header', 'pl-header');
+    header.append(
+      el('div', 'pl-eyebrow', 'Syafie Legacy · Tahlil & Khatam Al-Quran'),
+      el('h1', 'pl-title', 'Senarai Nama Arwah · ' + result.season.name),
+      el('p', 'pl-meta', (chosen ? chosen.name : 'Semua pakej') + ' · ' + result.items.length + ' pendaftaran · ' +
+        totalNames + ' nama · ' + (includePending ? 'termasuk belum disahkan' : 'bayaran disahkan sahaja')),
+      el('p', 'pl-meta', 'Dijana: ' + result.generatedAt + ' (waktu Malaysia)'));
+    const parts = [header];
+    const groups = result.packages.filter(p => !packageId || p.id === packageId);
+    for (const pkg of groups) {
+      const rows = result.items.filter(item => item.packageId === pkg.id);
+      if (!rows.length) continue;
+      parts.push(el('h2', 'pl-package', pkg.name + ' · ' + rows.length + ' pendaftaran · ' +
+        rows.reduce((n, r) => n + r.names.length, 0) + ' nama'));
+      const table = el('table', 'pl-table');
+      const head = el('tr');
+      ['Bil', 'Nama peserta', 'Nama arwah', 'No. resit'].forEach(t => head.append(el('th', '', t)));
+      const thead = el('thead'); thead.append(head);
+      const tbody = el('tbody');
+      rows.forEach((item, i) => {
+        const tr = el('tr');
+        const who = el('td', '', item.name);
+        if (item.status !== 'BAYARAN DISAHKAN') who.append(el('div', 'pl-pending', 'Belum disahkan'));
+        const list = el('ol');
+        item.names.forEach(n => list.append(el('li', '', n)));
+        const namesCell = el('td'); namesCell.append(list);
+        tr.append(el('td', '', String(i + 1)), who, namesCell, el('td', '', item.receipt || '-'));
+        tbody.append(tr);
+      });
+      table.append(thead, tbody);
+      parts.push(table);
+    }
+    parts.push(el('p', 'pl-footer', 'Dokumen dalaman urusetia Syafie Legacy. Nama arwah dalam kalangan keluarga terdekat peserta.'));
+    area.replaceChildren(...parts);
+    return true;
+  }
+  document.querySelector('a[href="#senarai-nama"]')?.addEventListener('click', async () => {
+    if (!seasonDiscoveryReady || !selectedSeasonId || nameListPackagesFor === selectedSeasonId) return;
+    try {
+      const result = await fetchNameList('', false);
+      if (result.status !== 'ok' || !Array.isArray(result.packages)) return;
+      nameListPackage.replaceChildren(new Option('Semua pakej', ''), ...result.packages.map(p => new Option(p.name, p.id)));
+      nameListPackagesFor = selectedSeasonId;
+    } catch {}
+  });
+  nameListForm?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!seasonDiscoveryReady || !selectedSeasonId) { nameListStatus.textContent = 'Pilih sesi yang sah dahulu.'; return; }
+    const packageId = nameListPackage.value, includePending = document.getElementById('name-list-pending').checked;
+    const button = nameListForm.querySelector('button');
+    button.disabled = true;
+    window.tahlilLoader?.show('Menyediakan senarai nama…');
+    try {
+      const result = await fetchNameList(packageId, includePending);
+      if (result.status === 'denied') { nameListStatus.textContent = 'Sesi tamat. Log masuk semula.'; return; }
+      if (result.status === 'rate_limited') { nameListStatus.textContent = 'Terlalu banyak cubaan. Tunggu satu minit.'; return; }
+      if (result.status !== 'ok' || !Array.isArray(result.items) || !result.season) throw new Error('List unavailable');
+      if (!result.items.length) { nameListStatus.textContent = 'Tiada pendaftaran untuk pilihan ini.'; return; }
+      buildPrint(result, packageId, includePending);
+      nameListStatus.textContent = result.items.length + ' pendaftaran disediakan. Pilih "Save as PDF" / "Simpan sebagai PDF" pada tetingkap cetak.';
+      window.tahlilLoader?.hide();
+      window.print();
+      return;
+    } catch {
+      nameListStatus.textContent = 'Senarai belum dapat dimuatkan. Cuba semula.';
+    } finally {
+      window.tahlilLoader?.hide();
+      button.disabled = false;
+    }
+  });
+
   function receiptHistoryItem(item) {
     const row = document.createElement('article');
     row.className = 'history-item';
