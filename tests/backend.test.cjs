@@ -279,3 +279,20 @@ test('payment queue includes names and package limit for staff review',()=>{
   const q=f.call({action:'tahlilPaymentQueue',session:f.admin,seasonId:'1448H'});
   assert.equal(q.status,'ok');assert.deepEqual([...q.items[0].names],['Ali','Abu','Siti']);assert.equal(q.items[0].limit,5);
 });
+test('cash registration needs no slip, records TUNAI and can be approved',()=>{
+  const f=fixture();f.clock('2026-11-21T04:00:00Z');
+  const r=f.register({paymentMethod:'TUNAI',mime:undefined,file:undefined});
+  assert.equal(r.status,'ok');assert.equal(f.effects.files,0);
+  const row=f.data.DAFTAR.find(x=>x[1]===r.reference);assert.equal(row[10],'TUNAI');assert.equal(row[11],'MENUNGGU SEMAKAN');
+  const q=f.call({action:'tahlilPaymentQueue',session:f.admin,seasonId:'1448H'});
+  assert.equal(q.items[0].method,'TUNAI');assert.equal(q.items[0].proof,'');
+  const a=f.call({action:'tahlilApprovePayment',session:f.admin,seasonId:'1448H',reference:r.reference,amount:50});
+  assert.equal(a.status,'ok');assert.equal(a.receipt,'THL-1448H-0001');
+});
+test('cash registration rejects an attached file and unknown methods',()=>{
+  const f=fixture();f.clock('2026-11-21T04:00:00Z');
+  assert.equal(f.register({paymentMethod:'TUNAI'}).status,'invalid');
+  assert.equal(f.register({paymentMethod:'CEK'}).status,'invalid');
+  assert.equal(f.register({paymentMethod:'ONLINE',file:undefined,mime:undefined}).status,'invalid');
+  assert.equal(f.effects.files,0);
+});

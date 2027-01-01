@@ -86,6 +86,12 @@ Frontend dan canonical backend V10 sudah dipush dan backend dideploy. **Belum se
   - `tahlilPaymentQueue` kini menghantar `names` dan `limit` pakej; Semakan Bayaran memaparkan senarai nama bernombor, kiraan/had, tanda ⚠ bagi baris mencurigakan dan peringatan keluarga terdekat.
   - QA: 55/55 ujian mock PASS; portal live memuatkan pakej melalui V11. Pendaftaran/semakan sebenar selepas V11 **belum disahkan** (tiada data dummy dicipta).
 
+## Kaedah bayaran Online / Tunai — V12, 1 Januari 2027
+
+- Borang peserta dan daftar bagi pihak ketiga ada pilihan **Kaedah bayaran**: Online (slip wajib) atau Tunai (tiada slip).
+- Backend V12: `paymentMethod` `ONLINE` (lalai, serasi dengan klien lama) atau `TUNAI`; TUNAI tidak menyimpan fail, kolum `BUKTI_BAYARAN` diisi `TUNAI`, status `MENUNGGU SEMAKAN`. Fail dilampirkan bersama TUNAI atau kaedah lain ditolak.
+- `tahlilPaymentQueue` menghantar `method`; Semakan Bayaran memaparkan label TUNAI dan membenarkan pengesahan tanpa pautan slip. Sahkan hanya selepas wang diterima.
+
 ## To-do
 
 - [ ] **Minta Pembetulan Slip** — simpan sebab pembetulan, benarkan peserta menggantikan slip pada rujukan yang sama, kemudian kembalikan rekod ke Semakan Bayaran.

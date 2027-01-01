@@ -286,13 +286,18 @@ function tahlilRegistration_(request) {
   const names=clean(request.names,10000).split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
   const mime=request.mime, fileData=request.file;
   const extensions={'image/jpeg':'jpg','image/png':'png','application/pdf':'pdf'};
+  // V12: kaedah bayaran. ONLINE memerlukan slip; TUNAI tiada slip, urusetia sahkan selepas wang diterima.
+  const method=request.paymentMethod===undefined?'ONLINE':request.paymentMethod;
+  if(method!=='ONLINE'&&method!=='TUNAI')return tahlilAuthResponse_('invalid');
+  const cash=method==='TUNAI';
+  if(cash&&(fileData!==undefined||mime!==undefined))return tahlilAuthResponse_('invalid');
   if(!name||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!/^\+?[0-9 ()-]{8,35}$/.test(phone)||
     !names.length||names.length>1000||names.some(s=>s.length>160||tahlilBadName_(s))||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key)||
-    !Object.hasOwn(extensions,mime)||typeof fileData!=='string'||fileData.length>4194304||
-    !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(fileData))return tahlilAuthResponse_('invalid');
-  const bytes=Utilities.base64Decode(fileData);
+    (!cash&&(!Object.hasOwn(extensions,mime)||typeof fileData!=='string'||fileData.length>4194304||
+    !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(fileData))))return tahlilAuthResponse_('invalid');
+  const bytes=cash?null:Utilities.base64Decode(fileData);
   const signatures={'image/jpeg':[255,216,255],'image/png':[137,80,78,71,13,10,26,10],'application/pdf':[37,80,68,70,45]};
-  if(!bytes.length||bytes.length>3*1024*1024||!signatures[mime].every((v,i)=>i<bytes.length&&(bytes[i]&255)===v))return tahlilAuthResponse_('invalid');
+  if(!cash&&(!bytes.length||bytes.length>3*1024*1024||!signatures[mime].every((v,i)=>i<bytes.length&&(bytes[i]&255)===v)))return tahlilAuthResponse_('invalid');
   if(!tahlilQuota_('registration:'+actor,assisted?30:6))return tahlilAuthResponse_('rate_limited');
   const lock=LockService.getScriptLock();let file,writeAttempted=false,stage='lock';
   try{
@@ -323,13 +328,15 @@ function tahlilRegistration_(request) {
       if(attempt>5)throw Error('Reference collision');
       reference='THL-'+Utilities.getUuid().replace(/-/g,'').slice(0,12).toUpperCase();
     }
-    stage='save slip';
-    file=DriveApp.getFolderById(TAHLIL_SLIP_FOLDER_).createFile(Utilities.newBlob(bytes,mime,reference+'.'+extensions[mime]));
-    if(!tahlilWindow_(season,Date.now()).open){file.setTrashed(true);file=null;return tahlilAuthResponse_('closed');}
+    if(!cash){
+      stage='save slip';
+      file=DriveApp.getFolderById(TAHLIL_SLIP_FOLDER_).createFile(Utilities.newBlob(bytes,mime,reference+'.'+extensions[mime]));
+      if(!tahlilWindow_(season,Date.now()).open){file.setTrashed(true);file=null;return tahlilAuthResponse_('closed');}
+    }
     stage='write registration';writeAttempted=true;
     const asText=v=>"'"+v;
     sheet.appendRow([new Date(),reference,season.id,selected.id,asText(selected.name),selected.price,
-      asText(name),asText(email),asText(phone),asText(names.join('\n')),file.getUrl(),'MENUNGGU SEMAKAN',
+      asText(name),asText(email),asText(phone),asText(names.join('\n')),cash?'TUNAI':file.getUrl(),'MENUNGGU SEMAKAN',
       assisted?'URUSETIA':'PESERTA','','','','','','','','','',key,actor]);
     SpreadsheetApp.flush();
     return tahlilRegistrationJson_({status:'ok',reference});
@@ -353,7 +360,7 @@ function tahlilPayment_(request){
   if(request.action==='tahlilPaymentQueue'){
     const limits=Object.fromEntries(tahlilPackages_(ss,id).map(p=>[p.id,p.limit]));
     const items=sheet.getDataRange().getDisplayValues().slice(1).filter(r=>r[2]===id&&r[11]==='MENUNGGU SEMAKAN')
-      .slice(0,50).map(r=>({reference:r[1],package:r[4],price:r[5],name:r[6],proof:tahlilSafeDocument_(r[10]),
+      .slice(0,50).map(r=>({reference:r[1],package:r[4],price:r[5],name:r[6],proof:tahlilSafeDocument_(r[10]),method:r[10]==='TUNAI'?'TUNAI':'ONLINE',
         names:String(r[9]||'').split(/\r?\n/).map(v=>v.trim()).filter(Boolean).slice(0,200).map(v=>v.slice(0,160)),limit:limits[r[3]]||0}));
     return tahlilRegistrationJson_({status:'ok',items});
   }

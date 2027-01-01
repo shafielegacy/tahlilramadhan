@@ -66,6 +66,18 @@ test('empty name boxes stop submission',async()=>{
  const f=registration({names:''});await f.ready();await f.get('daftar').events.submit({preventDefault(){}});
  assert.equal(f.calls.some(p=>p.action==='tahlilAssistedRegister'),false);
 });
+test('cash payment submits without slip and marks method TUNAI',async()=>{
+ const f=registration({});await f.ready();f.get('pay-cash').checked=true;f.get('proof').files=[];
+ await f.get('daftar').events.submit({preventDefault(){}});
+ const p=f.calls.find(p=>p.action==='tahlilAssistedRegister');
+ assert.equal(p.paymentMethod,'TUNAI');assert.equal('file' in p,false);assert.equal('mime' in p,false);
+ assert.equal(f.get('status').textContent.includes('tunai'),true);
+});
+test('online payment still requires a valid slip',async()=>{
+ const f=registration({});await f.ready();f.get('proof').files=[];
+ await f.get('daftar').events.submit({preventDefault(){}});
+ assert.equal(f.calls.some(p=>p.action==='tahlilAssistedRegister'),false);
+});
 test('closed catalogue keeps registration hidden and identifies closure',async()=>{
  const f=registration({open:false});await settle();
  assert.equal(f.get('daftar').hidden,true);assert.equal(f.get('google-login').hidden,true);

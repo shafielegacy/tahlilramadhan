@@ -282,18 +282,26 @@
       note.textContent = 'Pastikan nama arwah dalam kalangan keluarga terdekat sahaja.';
       form.append(summary, list, note);
     }
-    const proofUrl = safeGoogleDocumentUrl(item.proof);
-    if (!proofUrl || new URL(proofUrl).hostname !== 'drive.google.com') {
-      const missing = document.createElement('p');
-      missing.textContent = 'Pautan bukti bayaran tiada.';
-      form.append(missing);
-      return form;
+    const cash = item.method === 'TUNAI';
+    let proof;
+    if (cash) {
+      proof = document.createElement('p');
+      proof.className = 'cash-note';
+      proof.textContent = 'Bayaran TUNAI — tiada slip. Sahkan hanya selepas wang tunai diterima.';
+    } else {
+      const proofUrl = safeGoogleDocumentUrl(item.proof);
+      if (!proofUrl || new URL(proofUrl).hostname !== 'drive.google.com') {
+        const missing = document.createElement('p');
+        missing.textContent = 'Pautan bukti bayaran tiada.';
+        form.append(missing);
+        return form;
+      }
+      proof = document.createElement('a');
+      proof.href = proofUrl;
+      proof.target = '_blank';
+      proof.rel = 'noopener noreferrer';
+      proof.textContent = 'Buka bukti bayaran';
     }
-    const proof = document.createElement('a');
-    proof.href = proofUrl;
-    proof.target = '_blank';
-    proof.rel = 'noopener noreferrer';
-    proof.textContent = 'Buka bukti bayaran';
     const label = document.createElement('label');
     label.textContent = ' Amaun disahkan (RM) ';
     const amount = document.createElement('input');

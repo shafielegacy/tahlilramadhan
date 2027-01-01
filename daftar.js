@@ -71,6 +71,14 @@
     hint.classList.toggle('is-error', bad || Boolean(limit && count > limit));
     syncNames();
   }
+  const paymentMethod = () => field('pay-cash').checked ? 'TUNAI' : 'ONLINE';
+  function updateMethod() {
+    const cash = paymentMethod() === 'TUNAI';
+    field('payment-info').hidden = cash || !info.payment;
+    field('proof-field').hidden = cash;
+    field('proof').required = !cash;
+    field('pay-cash-note').hidden = !cash;
+  }
   function showPayment() {
     const pay = info.payment;
     if (!pay || !field('payment-info') || !field('payment-bank')) return;
@@ -167,6 +175,9 @@
       });
       renderBoxes();
       showPayment();
+      field('pay-online').addEventListener('change', updateMethod);
+      field('pay-cash').addEventListener('change', updateMethod);
+      updateMethod();
       if (assisted) {
         field('email').readOnly = false;
         field('registration-email-label').textContent = 'E-mel peserta untuk resit';
@@ -259,18 +270,19 @@
       status.textContent = chosen.name + ' hanya membenarkan maksimum ' + limit + ' nama arwah. Kurangkan nama atau pilih pakej lain.';
       return;
     }
-    const proof = field('proof').files[0];
-    if (!proof || !(await recognisedProof(proof))) {
+    const cash = paymentMethod() === 'TUNAI';
+    const proof = cash ? null : field('proof').files[0];
+    if (!cash && (!proof || !(await recognisedProof(proof)))) {
       status.textContent = 'Bukti bayaran mesti fail JPG, PNG atau PDF sah dan tidak melebihi 3 MB.';
       return;
     }
     button.disabled = true;
     form.setAttribute('aria-busy', 'true');
     status.textContent = 'Menghantar pendaftaran…';
-    showSubmissionStatus('Sedang menghantar permohonan…', 'Menyediakan bukti bayaran. Sila tunggu.', true);
+    showSubmissionStatus('Sedang menghantar permohonan…', cash ? 'Menyimpan permohonan. Sila tunggu.' : 'Menyediakan bukti bayaran. Sila tunggu.', true);
     let outcome = 'Permohonan belum dapat disahkan';
     try {
-      const file = await new Promise((resolve, reject) => {
+      const file = cash ? undefined : await new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result.split(',')[1]);
         reader.onerror = () => reject(new Error('FAIL-SLIP'));
@@ -278,15 +290,16 @@
       });
       const details = Object.fromEntries(['packageId', 'name', 'phone', 'names']
         .map(id => [id, field(id).value]));
-      if (dialog) dialogMessage.textContent = 'Memuat naik bukti bayaran dan menyimpan permohonan…';
+      if (dialog) dialogMessage.textContent = cash ? 'Menyimpan permohonan…' : 'Memuat naik bukti bayaran dan menyimpan permohonan…';
       const result = await request({
         action: assisted ? 'tahlilAssistedRegister' : 'tahlilRegister',
-        ...details, ...(assisted ? { email: field('email').value } : {}), seasonId, seasonVersion, session, key, mime: proof.type, file
+        ...details, ...(assisted ? { email: field('email').value } : {}), seasonId, seasonVersion, session, key, paymentMethod: cash ? 'TUNAI' : 'ONLINE', ...(cash ? {} : { mime: proof.type, file })
       });
       if (result.status === 'ok') {
         outcome = 'Permohonan diterima';
         form.hidden = true;
-        status.textContent = 'Pendaftaran diterima dan sedang menunggu semakan. No. rujukan ' + result.reference;
+        status.textContent = (cash ? 'Pendaftaran diterima. Sila jelaskan bayaran tunai kepada urusetia; pendaftaran disahkan selepas bayaran diterima. No. rujukan '
+          : 'Pendaftaran diterima dan sedang menunggu semakan. No. rujukan ') + result.reference;
       } else if (result.status === 'login_required' || result.status === 'denied') {
         form.hidden = true;
         if (assisted) showAssistedSignIn();
