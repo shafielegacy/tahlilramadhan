@@ -261,3 +261,21 @@ test('package IDs, duplicates and non-sen prices fail closed',()=>{
   assert.notEqual(f.call({action:'tahlilPackages'}).status,'ok');
  }
 });
+test('registration rejects several names joined on one line before saving slip',()=>{
+  const f=fixture();f.clock('2026-11-21T04:00:00Z');
+  for(const names of ['Ali, Abu','Ahmad dan Siti','Ali & Abu','Ali/Abu']){
+    assert.equal(f.register({names}).status,'invalid',names);
+  }
+  assert.equal(f.effects.files,0);
+  assert.equal(f.register({names:'Ali bin Abu\nSiti @ Ton binti Ahmad'}).status,'ok');
+});
+test('registration enforces package name limit on the server',()=>{
+  const f=fixture();f.data.PAKEJ[1][4]=5;f.clock('2026-11-21T04:00:00Z');
+  assert.equal(f.register({names:'A\nB\nC\nD\nE\nF'}).status,'invalid');assert.equal(f.effects.files,0);
+  assert.equal(f.register({names:'A\nB\nC\nD\nE'}).status,'ok');
+});
+test('payment queue includes names and package limit for staff review',()=>{
+  const f=fixture();f.data.PAKEJ[1][4]=5;const r=f.row('THL-111111111111');r[9]='Ali\nAbu\n\nSiti';f.data.DAFTAR.push(r);
+  const q=f.call({action:'tahlilPaymentQueue',session:f.admin,seasonId:'1448H'});
+  assert.equal(q.status,'ok');assert.deepEqual([...q.items[0].names],['Ali','Abu','Siti']);assert.equal(q.items[0].limit,5);
+});

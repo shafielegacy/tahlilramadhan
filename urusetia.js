@@ -259,6 +259,29 @@
     const info = document.createElement('p');
     info.textContent = item.package + ' · ' + item.reference;
     form.append(heading, info);
+    const names = Array.isArray(item.names) ? item.names.filter(v => typeof v === 'string') : [];
+    if (names.length) {
+      const limit = Number(item.limit) > 0 ? Number(item.limit) : 0;
+      const suspicious = v => /[,;&\/+]|(^|\s)dan(\s|$)/i.test(v) || v.length > 80;
+      const summary = document.createElement('p');
+      summary.className = 'names-summary';
+      const over = limit && names.length > limit, flagged = names.filter(suspicious).length;
+      summary.textContent = names.length + (limit ? ' / ' + limit : '') + ' nama arwah' +
+        (over ? ' · ⚠ melebihi had pakej' : '') + (flagged ? ' · ⚠ ' + flagged + ' baris perlu disemak' : '');
+      summary.classList.toggle('is-warning', Boolean(over || flagged));
+      const list = document.createElement('ol');
+      list.className = 'names-review';
+      for (const value of names) {
+        const li = document.createElement('li');
+        li.textContent = value;
+        if (suspicious(value)) { li.className = 'is-warning'; li.title = 'Mungkin lebih daripada satu nama dalam satu baris'; }
+        list.append(li);
+      }
+      const note = document.createElement('p');
+      note.className = 'names-note';
+      note.textContent = 'Pastikan nama arwah dalam kalangan keluarga terdekat sahaja.';
+      form.append(summary, list, note);
+    }
     const proofUrl = safeGoogleDocumentUrl(item.proof);
     if (!proofUrl || new URL(proofUrl).hostname !== 'drive.google.com') {
       const missing = document.createElement('p');

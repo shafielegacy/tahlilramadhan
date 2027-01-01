@@ -169,6 +169,11 @@ function tahlilWindow_(season, now) {
   if(start===null||end===null||start>=end)return {open:false,state:'unconfigured'};
   return now<start?{open:false,state:'upcoming'}:now>=end?{open:false,state:'closed'}:{open:true,state:'open'};
 }
+// One name per line: several names joined by a separator on one line are rejected (Jan 2027).
+function tahlilBadName_(value) {
+  return /[,;&\/+]|(^|\s)dan(\s|$)/i.test(value);
+}
+
 function tahlilPackages_(ss,id) {
   const sheet=ss.getSheetByName('PAKEJ');
   if(!sheet)throw Error('Package configuration unavailable');
@@ -282,7 +287,7 @@ function tahlilRegistration_(request) {
   const mime=request.mime, fileData=request.file;
   const extensions={'image/jpeg':'jpg','image/png':'png','application/pdf':'pdf'};
   if(!name||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!/^\+?[0-9 ()-]{8,35}$/.test(phone)||
-    !names.length||names.length>1000||names.some(s=>s.length>160)||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key)||
+    !names.length||names.length>1000||names.some(s=>s.length>160||tahlilBadName_(s))||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key)||
     !Object.hasOwn(extensions,mime)||typeof fileData!=='string'||fileData.length>4194304||
     !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(fileData))return tahlilAuthResponse_('invalid');
   const bytes=Utilities.base64Decode(fileData);
@@ -346,8 +351,10 @@ function tahlilPayment_(request){
   const sheet=ss.getSheetByName('DAFTAR');if(!sheet)throw Error('Missing registration sheet');
   if(request.action==='tahlilReceiptHistory')return tahlilReceiptHistory_(sheet,request,id);
   if(request.action==='tahlilPaymentQueue'){
+    const limits=Object.fromEntries(tahlilPackages_(ss,id).map(p=>[p.id,p.limit]));
     const items=sheet.getDataRange().getDisplayValues().slice(1).filter(r=>r[2]===id&&r[11]==='MENUNGGU SEMAKAN')
-      .slice(0,50).map(r=>({reference:r[1],package:r[4],price:r[5],name:r[6],proof:tahlilSafeDocument_(r[10])}));
+      .slice(0,50).map(r=>({reference:r[1],package:r[4],price:r[5],name:r[6],proof:tahlilSafeDocument_(r[10]),
+        names:String(r[9]||'').split(/\r?\n/).map(v=>v.trim()).filter(Boolean).slice(0,200).map(v=>v.slice(0,160)),limit:limits[r[3]]||0}));
     return tahlilRegistrationJson_({status:'ok',items});
   }
   const amount=request.amount,cents=typeof amount==='number'?Math.round(amount*100):NaN;
