@@ -1,6 +1,8 @@
 # Operasi Tahlil & Khatam Al-Quran Ramadan 1448H
 
-> **Checkpoint terkini — 22 November 2026:** Backend **V10** dan fungsi sesi tahunan sudah LIVE; CI **47/47 PASS** dan Pages success. 1448H kekal aktif/DIBUKA tanpa tarikh sebenar. [Kemajuan, had QA dan prompt sambungan](CHECKPOINT_2026-11-22.md). Butiran di bawah ialah catatan operasi awal 21 November; pernyataan V9/source tiada/navigasi tiga menu sudah digantikan oleh checkpoint ini. Penyelarasan penuh laporan masih berbaki.
+> **Kemas kini 1 Jan 2027:** Backend **V11** LIVE (kotak nama, tolak nama bercantum, nama dalam Semakan Bayaran) — lihat bahagian *Kotak nama bernombor* di bawah.
+>
+> **Checkpoint — 22 November 2026:** Backend **V10** dan fungsi sesi tahunan sudah LIVE; CI **47/47 PASS** dan Pages success. 1448H kekal aktif/DIBUKA tanpa tarikh sebenar. [Kemajuan, had QA dan prompt sambungan](CHECKPOINT_2026-11-22.md). Butiran di bawah ialah catatan operasi awal 21 November; pernyataan V9/source tiada/navigasi tiga menu sudah digantikan oleh checkpoint ini. Penyelarasan penuh laporan masih berbaki.
 
 **Status semasa (22 November 2026):** Portal GitHub Pages dan backend Google Apps Script **V10** LIVE. Google Sheets, Drive dan AutoCrat menyokong rekod dan resit; AutoCrat kekal manual. Jadual di bawah ialah sejarah pemerhatian sebelum V10, bukan pengesahan transaksi selepas V10.
 
@@ -79,7 +81,10 @@ Frontend dan canonical backend V10 sudah dipush dan backend dideploy. **Belum se
 
 - Borang daftar: nama arwah diisi dalam kotak bernombor (satu nama satu kotak). Pakej berhad (cth RM50 = 5) memaparkan tepat bilangan kotak had tanpa butang tambah; pakej tanpa had bermula 5 kotak dengan **+ Tambah nama** (maks 100). Kotak menolak `,` `;` `&` `/` `+` dan perkataan "dan", maksimum 80 aksara. Nilai dihantar ke backend sebagai satu nama setiap baris (format backend tidak berubah).
 - `loader.css`/`loader.js` (baharu, semua halaman): loading 3D di tengah skrin semasa semakan status, log masuk dan muat dashboard; spinner popup diganti giroskop 3D; semua `<dialog>` dipaksa di tengah skrin.
-- Belum dibuat: amaran nama mencurigakan dalam Semakan Bayaran — memerlukan perubahan backend (`tahlilPaymentQueue` belum menghantar nama arwah) dan deploy GAS.
+- **Backend V11 LIVE (1 Jan 2027, 18:17 MYT)** — deployment sedia ada dikemas kini (ID/URL sama), Description diisi. Source Drive selepas simpan dibandingkan sama dengan `apps-script/Code.gs` (commit 59a75dc).
+  - `tahlilBadName_`: pendaftaran ditolak (`invalid`) jika mana-mana baris nama ada `,` `;` `&` `/` `+` atau perkataan "dan"; semakan sebelum slip disimpan.
+  - `tahlilPaymentQueue` kini menghantar `names` dan `limit` pakej; Semakan Bayaran memaparkan senarai nama bernombor, kiraan/had, tanda ⚠ bagi baris mencurigakan dan peringatan keluarga terdekat.
+  - QA: 55/55 ujian mock PASS; portal live memuatkan pakej melalui V11. Pendaftaran/semakan sebenar selepas V11 **belum disahkan** (tiada data dummy dicipta).
 
 ## To-do
 
