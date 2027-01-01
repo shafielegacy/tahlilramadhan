@@ -4,6 +4,7 @@
   const poster = document.getElementById('season-poster');
   if (poster) poster.hidden = true;
   (async () => {
+    window.tahlilLoader?.show('Menyemak status pendaftaran…');
     try {
       const response = await fetch(window.urusetiaConfig.endpoint, {
         method:'POST',credentials:'omit',body:JSON.stringify({action:'tahlilPackages'}),
@@ -36,5 +37,6 @@
         }));
       }
     } catch { status.textContent = 'Status pendaftaran belum dapat disemak. Buka borang untuk cuba semula.'; }
+    finally { window.tahlilLoader?.hide(); }
   })();
 })();

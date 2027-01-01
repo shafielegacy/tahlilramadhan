@@ -396,6 +396,7 @@
     try {
       if (!response.code) throw new Error('Missing authorization code');
       status.textContent = 'Mengesahkan akses urusetia…';
+      window.tahlilLoader?.show('Mengesahkan akses urusetia…');
       const result = await request('urusetiaGooglePopup', { code: response.code });
       if (result.status === 'denied') {
         status.textContent = 'Akaun Google ini tiada akses urusetia.';
@@ -409,6 +410,7 @@
     } catch {
       status.textContent = 'Akses urusetia tidak dapat disahkan. Sila cuba lagi.';
     } finally {
+      window.tahlilLoader?.hide();
       login.disabled = false;
     }
   }
@@ -427,12 +429,15 @@
   async function start() {
     const session = sessionStorage.getItem(storageKey);
     if (session) {
+      window.tahlilLoader?.show('Memuatkan dashboard…');
       try {
         const result = await request('urusetiaSession', { session });
         if (result.status === 'ok' && typeof result.email === 'string') showDashboard(result.email);
         else sessionStorage.removeItem(storageKey);
       } catch {
         sessionStorage.removeItem(storageKey);
+      } finally {
+        window.tahlilLoader?.hide();
       }
     }
 

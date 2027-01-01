@@ -18,21 +18,58 @@
   let packages = [];
   const info = window.tahlilInfo || {};
 
-  // Same rule as the backend: one name per non-empty trimmed line.
-  const nameCount = () => String(field('names').value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean).length;
+  // One box = one name. Separators inside a box are rejected so several names cannot share a line.
+  const SEPARATOR = /[,;&\/+]|(^|\s)dan(\s|$)/i;
+  const MAX_NAME = 80, DEFAULT_BOXES = 5, MAX_BOXES = 100;
+  let boxes = [];
+  const loader = window.tahlilLoader || { show() {}, hide() {} };
   const selectedPackage = () => packages.find(p => p.id === field('packageId').value);
+  const limitOf = item => Number(item?.limit) > 0 ? Number(item.limit) : 0;
   const packageText = item => {
     const desc = info.seasons?.[seasonId]?.packages?.[item.id];
-    const limit = Number(item.limit) > 0 ? 'Maksimum ' + Number(item.limit) + ' nama arwah' : 'Tiada had nama arwah';
+    const limit = limitOf(item) ? 'Maksimum ' + limitOf(item) + ' nama arwah' : 'Tiada had nama arwah';
     return [desc, limit].filter(Boolean).join(' · ');
   };
+  const nameValues = () => boxes.map(b => String(b.input.value || '').trim()).filter(Boolean);
+  const badName = value => { const v = String(value || '').trim(); return Boolean(v) && (SEPARATOR.test(v) || v.length > MAX_NAME); };
+  function syncNames() { field('names').value = nameValues().join('\n'); }
+  function makeBox(value = '') {
+    const row = document.createElement('label');
+    row.className = 'name-row';
+    const num = document.createElement('span');
+    num.setAttribute('aria-hidden', 'true');
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.maxLength = MAX_NAME;
+    input.autocomplete = 'off';
+    input.value = value;
+    input.addEventListener('input', updateHints);
+    row.append(num, input);
+    return { row, num, input };
+  }
+  function renderBoxes() {
+    const limit = limitOf(selectedPackage());
+    const values = boxes.map(b => b.input.value);
+    const filled = values.filter(v => String(v || '').trim()).length;
+    const target = limit ? Math.max(limit, filled) : Math.min(MAX_BOXES, Math.max(DEFAULT_BOXES, boxes.length));
+    const kept = values.filter(v => String(v || '').trim());
+    boxes = Array.from({ length: target }, (_, i) => makeBox(kept[i] || ''));
+    boxes.forEach((b, i) => { b.num.textContent = String(i + 1); b.input.setAttribute('aria-label', 'Nama arwah ' + (i + 1)); });
+    field('names-list').replaceChildren(...boxes.map(b => b.row));
+    field('names-add').hidden = Boolean(limit) || boxes.length >= MAX_BOXES;
+    updateHints();
+  }
   function updateHints() {
     const item = selectedPackage();
     field('package-info').textContent = item ? packageText(item) : '';
-    const count = nameCount(), limit = Number(item?.limit) || 0;
+    const count = nameValues().length, limit = limitOf(item);
+    let bad = false;
+    boxes.forEach(b => { const isBad = badName(b.input.value); bad = bad || isBad; b.input.classList.toggle('is-error', isBad); });
     const hint = field('names-hint');
-    hint.textContent = (limit ? count + ' / ' + limit + ' nama. ' : count + ' nama. ') + (info.familyNote || '');
-    hint.classList.toggle('is-error', Boolean(limit && count > limit));
+    hint.textContent = bad ? 'Satu kotak untuk satu nama sahaja. Buang koma, "dan", &, / atau +.'
+      : (limit ? count + ' / ' + limit + ' nama. ' : count + ' nama. ') + (info.familyNote || '');
+    hint.classList.toggle('is-error', bad || Boolean(limit && count > limit));
+    syncNames();
   }
   function showPayment() {
     const pay = info.payment;
@@ -84,6 +121,7 @@
   }
 
   async function loadPackages() {
+    loader.show('Menyemak status pendaftaran…');
     try {
       if (assisted) {
         field('registration-title').textContent = 'Daftar Bagi Pihak Peserta';
@@ -119,9 +157,15 @@
       }
       packages = result.packages;
       for (const item of result.packages) field('packageId').add(new Option(item.name, item.id));
-      field('packageId').addEventListener('change', updateHints);
-      field('names').addEventListener('input', updateHints);
-      updateHints();
+      field('packageId').addEventListener('change', renderBoxes);
+      field('names-add').addEventListener('click', () => {
+        if (boxes.length >= MAX_BOXES) return;
+        const values = boxes.map(b => b.input.value);
+        boxes.push(makeBox());
+        renderBoxes();
+        boxes[Math.max(values.filter(v => String(v || '').trim()).length, 0)]?.input.focus();
+      });
+      renderBoxes();
       showPayment();
       if (assisted) {
         field('email').readOnly = false;
@@ -133,6 +177,8 @@
       }
     } catch {
       status.textContent = 'Status pendaftaran tidak dapat disemak. Sila cuba semula.';
+    } finally {
+      loader.hide();
     }
   }
 
@@ -151,6 +197,7 @@
           status.textContent = 'Log masuk belum selesai. Sila cuba lagi.';
         },
         callback: async ({ code }) => {
+          loader.show('Mengesahkan log masuk…');
           try {
             if (!code) throw new Error('Missing code');
             const result = await request({ action: 'tahlilParticipantSignIn', code });
@@ -164,6 +211,7 @@
           } catch {
             status.textContent = 'Log masuk tidak dapat disahkan. Sila cuba lagi.';
           } finally {
+            loader.hide();
             login.disabled = false;
           }
         }
@@ -194,11 +242,21 @@
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    const chosen = selectedPackage(), limit = Number(chosen?.limit) || 0;
-    if (limit && nameCount() > limit) {
+    updateHints();
+    const chosen = selectedPackage(), limit = limitOf(chosen), count = nameValues().length;
+    const firstBad = boxes.find(b => badName(b.input.value));
+    if (!count) {
+      status.textContent = 'Isi sekurang-kurangnya satu nama arwah.';
+      boxes[0]?.input.focus();
+      return;
+    }
+    if (firstBad) {
+      status.textContent = 'Satu kotak untuk satu nama arwah sahaja (tanpa koma, "dan", &, / atau +, maksimum ' + MAX_NAME + ' aksara).';
+      firstBad.input.focus();
+      return;
+    }
+    if (limit && count > limit) {
       status.textContent = chosen.name + ' hanya membenarkan maksimum ' + limit + ' nama arwah. Kurangkan nama atau pilih pakej lain.';
-      updateHints();
-      field('names').focus();
       return;
     }
     const proof = field('proof').files[0];

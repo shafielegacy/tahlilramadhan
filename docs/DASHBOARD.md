@@ -75,6 +75,12 @@ Frontend dan canonical backend V10 sudah dipush dan backend dideploy. **Belum se
 - Had nama masih dikuatkuasakan oleh backend melalui tab `PAKEJ` kolum `HAD_NAMA_TAHLIL`.
 - Rekod ujian THL-1448H-0001/0002 dipadam dari tab `DAFTAR` pada 1 Jan 2027 supaya resit sebenar bermula 0001.
 
+## Kotak nama bernombor & loading 3D — 1 Januari 2027
+
+- Borang daftar: nama arwah diisi dalam kotak bernombor (satu nama satu kotak). Pakej berhad (cth RM50 = 5) memaparkan tepat bilangan kotak had tanpa butang tambah; pakej tanpa had bermula 5 kotak dengan **+ Tambah nama** (maks 100). Kotak menolak `,` `;` `&` `/` `+` dan perkataan "dan", maksimum 80 aksara. Nilai dihantar ke backend sebagai satu nama setiap baris (format backend tidak berubah).
+- `loader.css`/`loader.js` (baharu, semua halaman): loading 3D di tengah skrin semasa semakan status, log masuk dan muat dashboard; spinner popup diganti giroskop 3D; semua `<dialog>` dipaksa di tengah skrin.
+- Belum dibuat: amaran nama mencurigakan dalam Semakan Bayaran — memerlukan perubahan backend (`tahlilPaymentQueue` belum menghantar nama arwah) dan deploy GAS.
+
 ## To-do
 
 - [ ] **Minta Pembetulan Slip** — simpan sebab pembetulan, benarkan peserta menggantikan slip pada rujukan yang sama, kemudian kembalikan rekod ke Semakan Bayaran.

@@ -1,0 +1,25 @@
+/* Semua popup di tengah skrin + loading 3D (dikongsi oleh semua halaman). */
+dialog{position:fixed;inset:0;margin:auto;max-height:calc(100dvh - 2rem);overflow:auto}
+dialog:not([open]){display:none}
+
+/* Giroskop 3D: dua gelang berputar pada paksi berbeza + teras bercahaya. */
+.loader-3d,.submission-spinner{position:relative;display:block;width:4.2rem!important;height:4.2rem!important;margin:.4rem auto 1.1rem!important;
+  border:0!important;border-radius:50%;perspective:22rem;transform-style:preserve-3d;animation:none!important}
+.loader-3d::before,.loader-3d::after,.submission-spinner::before,.submission-spinner::after{content:"";position:absolute;inset:0;
+  border-radius:50%;border:.28rem solid transparent;border-top-color:#ffda8f;border-bottom-color:#e2b65a;
+  box-shadow:0 0 .9rem #ffda8f55;animation:loader-3d-a 1.5s cubic-bezier(.45,.05,.55,.95) infinite}
+.loader-3d::after,.submission-spinner::after{inset:.55rem;border-top-color:#8fe3c0;border-bottom-color:#4fb58d;
+  box-shadow:0 0 .8rem #8fe3c055;animation-name:loader-3d-b;animation-duration:1.15s}
+@keyframes loader-3d-a{from{transform:rotateX(65deg) rotateZ(0)}to{transform:rotateX(65deg) rotateZ(360deg)}}
+@keyframes loader-3d-b{from{transform:rotateY(65deg) rotateZ(0)}to{transform:rotateY(65deg) rotateZ(-360deg)}}
+
+.tahlil-loader{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#081914b8;
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.tahlil-loader[hidden]{display:none!important}
+.tahlil-loader__box{display:grid;justify-items:center;gap:.2rem;padding:1.6rem 2rem;border:1px solid #ae9257;border-radius:1.25rem;
+  background:#204238;color:#fff1cc;box-shadow:0 1rem 3rem #0008;text-align:center;max-width:min(22rem,calc(100% - 2rem))}
+.tahlil-loader__text{margin:0;font-weight:650}
+
+@media(prefers-reduced-motion:reduce){
+  .loader-3d::before,.loader-3d::after,.submission-spinner::before,.submission-spinner::after{animation-duration:4s}
+}

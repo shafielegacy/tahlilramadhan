@@ -31,23 +31,40 @@ function registration({open=true,result={status:'ok',reference:'THL-111111111111
   fetch:async(_url,options)=>{const p=JSON.parse(options.body);calls.push(p);return {ok:true,json:async()=>p.action==='urusetiaSession'?{status:'ok'}:p.action==='tahlilPackages'?{status:'ok',open,state:open?'open':'closed',season:{id:'1449H',name:'Ramadan 1449H',version:3,opensAt:'2027-11-21T11:00',closesAt:'2027-11-21T13:00'},packages:[{id:'RM50',name:'PAKEJ RM50',limit}]}:result};}
  });
  vm.runInContext(read('daftar.js'),context);
- return {...d,calls};
+ const ready=async()=>{await settle();String(names).split('\n').forEach((v,i)=>{const row=d.get('names-list').children[i];if(row)row.children[1].value=v;});};
+ return {...d,calls,ready};
 }
 test('assisted registration sends server-issued season ID and revision',async()=>{
- const f=registration();await settle();await f.get('daftar').events.submit({preventDefault(){}});
+ const f=registration();await f.ready();await f.get('daftar').events.submit({preventDefault(){}});
  const p=f.calls.find(p=>p.action==='tahlilAssistedRegister');
  assert.equal(p.seasonId,'1449H');assert.equal(p.seasonVersion,3);
  assert.equal(f.get('registration-title').textContent.includes('1449H'),true);
 });
-test('package name limit blocks submission before upload with a clear message',async()=>{
- const f=registration({limit:5,names:'A\nB\n\nC\nD\nE\nF'});await settle();await f.get('daftar').events.submit({preventDefault(){}});
- assert.equal(f.calls.some(p=>p.action==='tahlilAssistedRegister'),false);
- assert.equal(f.get('status').textContent.includes('maksimum 5 nama'),true);
- assert.equal(f.get('names-hint').textContent.startsWith('6 / 5'),true);
+test('RM50 shows exactly its limit of numbered name boxes without an add button',async()=>{
+ const f=registration({limit:5});await f.ready();
+ assert.equal(f.get('names-list').children.length,5);assert.equal(f.get('names-add').hidden,true);
+ assert.equal(f.get('names-list').children[4].children[0].textContent,'5');
 });
-test('names within package limit are submitted',async()=>{
- const f=registration({limit:5,names:'A\nB\n \nC\nD\nE'});await settle();await f.get('daftar').events.submit({preventDefault(){}});
- assert.equal(f.calls.some(p=>p.action==='tahlilAssistedRegister'),true);
+test('unlimited package starts with five boxes and allows adding more',async()=>{
+ const f=registration({});await f.ready();
+ assert.equal(f.get('names-list').children.length,5);assert.equal(f.get('names-add').hidden,false);
+ f.get('names-add').events.click();assert.equal(f.get('names-list').children.length,6);
+});
+test('several names in one box are rejected before upload',async()=>{
+ const f=registration({limit:5,names:'Ali bin Abu, Siti binti Ahmad'});await f.ready();await f.get('daftar').events.submit({preventDefault(){}});
+ assert.equal(f.calls.some(p=>p.action==='tahlilAssistedRegister'),false);
+ assert.equal(f.get('status').textContent.includes('Satu kotak'),true);
+ const g=registration({names:'Ahmad dan Siti'});await g.ready();await g.get('daftar').events.submit({preventDefault(){}});
+ assert.equal(g.calls.some(p=>p.action==='tahlilAssistedRegister'),false);
+});
+test('names from boxes are sent one per line and empty boxes ignored',async()=>{
+ const f=registration({limit:5,names:'Ali bin Abu\n\nSiti @ Ton binti Ahmad'});await f.ready();await f.get('daftar').events.submit({preventDefault(){}});
+ const p=f.calls.find(p=>p.action==='tahlilAssistedRegister');
+ assert.equal(p.names,'Ali bin Abu\nSiti @ Ton binti Ahmad');
+});
+test('empty name boxes stop submission',async()=>{
+ const f=registration({names:''});await f.ready();await f.get('daftar').events.submit({preventDefault(){}});
+ assert.equal(f.calls.some(p=>p.action==='tahlilAssistedRegister'),false);
 });
 test('closed catalogue keeps registration hidden and identifies closure',async()=>{
  const f=registration({open:false});await settle();
@@ -55,7 +72,7 @@ test('closed catalogue keeps registration hidden and identifies closure',async()
  assert.equal(f.get('status').textContent.toLowerCase().includes('ditutup'),true);
 });
 test('stale session response stops resubmission and asks for refreshed session',async()=>{
- const f=registration({result:{status:'season_changed'}});await settle();await f.get('daftar').events.submit({preventDefault(){}});
+ const f=registration({result:{status:'season_changed'}});await f.ready();await f.get('daftar').events.submit({preventDefault(){}});
  assert.equal(f.get('daftar').hidden,true);assert.equal(f.get('status').textContent.toLowerCase().includes('sesi'),true);
 });
 function staff(activeId='1448H',options={}){
